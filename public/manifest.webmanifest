@@ -1,0 +1,17 @@
+{
+  "name": "Nutri-Track — Know Early. Nourish Better.",
+  "short_name": "Nutri-Track",
+  "description": "Child nutrition screening, education and growth tracking platform by Goldfield Integrated Farms.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#1B5E20",
+  "icons": [
+    {
+      "src": "/brand/nutri-track-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
