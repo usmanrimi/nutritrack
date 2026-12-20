@@ -73,6 +73,33 @@ ADMIN_EMAIL=owner@yourdomain.org SUPABASE_SERVICE_ROLE_KEY=your_key node scripts
 
 ---
 
+## AI FAQ Chatbot (`/api/chat`)
+
+Nutri-Track includes a bilingual (English & Hausa) FAQ chatbot widget (`src/components/FaqChatWidget.tsx`) backed by a server-only Vercel function (`api/chat.ts`) using the official **`@google/genai`** SDK and **`gemini-2.5-flash`**.
+
+### Key Safety & Security Design
+- **Server-only API key:** `api/chat.ts` reads `process.env.GEMINI_API_KEY` exclusively on the server. Never prefix it with `VITE_` or `NEXT_PUBLIC_`, and never commit it to Git.
+- **Grounded system instruction:** Answers only verified Nutri-Track and Goldfield Integrated Farms FAQs, refuses to invent prices, opening hours, or policies, and reminds users that Nutri-Track is not a medical diagnosis tool.
+- **Request validation & rate limiting:** Enforces `POST` only, non-empty messages up to `600` characters, bounded history (up to `8` turns), per-IP rate limiting, and safe provider error responses.
+
+### Local Setup
+1. Generate a Gemini API key in [Google AI Studio](https://aistudio.google.com/apikey).
+2. Add it to your gitignored `.env.local`:
+   ```env
+   GEMINI_API_KEY=your_gemini_api_key_here
+   ```
+3. Run `npm run dev` — Vite's dev middleware serves `POST /api/chat` locally using `api/chat.ts`.
+
+### Vercel Deployment Setup
+1. In your Vercel Project (**Settings → Environment Variables**), add:
+   - **Key:** `GEMINI_API_KEY`
+   - **Value:** your Gemini API key (mark as **Sensitive** / **Encrypted**)
+   - **Environments:** Production, Preview, Development
+   *(Or via CLI: `npx vercel env add GEMINI_API_KEY production`)*
+2. Redeploy (`npx vercel deploy --prod` or push to `main` on GitHub).
+
+---
+
 ## Documentation
 
 - [Deployment & Environment Guide](docs/DEPLOYMENT.md)

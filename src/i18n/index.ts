@@ -339,6 +339,21 @@ export const dict: Record<Language, Record<string, string>> = {
     saveProduct: 'Save Product',
     systemAndAcc: 'System & Accountability',
     integrationsAndAudit: 'Integrations & Audit Logs',
+
+    // FAQ AI Assistant
+    chatBtn: 'Ask Nutri-Track',
+    chatTitle: 'Nutri-Track FAQ Assistant',
+    chatSub: 'Official platform & general FAQ help · Not medical advice',
+    chatGreeting:
+      'Hello! Ask me any question about how Nutri-Track works, account access, local meal guides, or Goldfield Integrated Farms.',
+    chatPlaceholder: 'Ask a question about Nutri-Track...',
+    chatSend: 'Send',
+    chatSending: 'Thinking...',
+    chatEmptyErr: 'Please type a question first.',
+    chatClear: 'Clear',
+    chatQ1: 'How does Nutri-Track work?',
+    chatQ2: 'Is Nutri-Track free for mothers?',
+    chatQ3: 'How do I contact Goldfield?',
   },
   ha: {
     // Global & Shell
@@ -678,6 +693,21 @@ export const dict: Record<Language, Record<string, string>> = {
     saveProduct: 'Ajiye Samfuri',
     systemAndAcc: 'Tsari da Riƙon Amana',
     integrationsAndAudit: 'Haɗin Kai da Tarihin Bincike',
+
+    // FAQ AI Assistant
+    chatBtn: 'Tambayi Nutri-Track',
+    chatTitle: 'Mataimakin Tambayoyi na Nutri-Track',
+    chatSub: 'Taimakon amfani da Nutri-Track · Ba gano cuta na likita ba',
+    chatGreeting:
+      'Sannu! Tambaye ni komai game da yadda Nutri-Track yake aiki, buɗe asusu, jagorar abincin gida, ko Goldfield Integrated Farms.',
+    chatPlaceholder: 'Rubuta tambayarka game da Nutri-Track...',
+    chatSend: 'Aika',
+    chatSending: 'Ana tunani...',
+    chatEmptyErr: 'Da fatan za a rubuta tambaya tukunna.',
+    chatClear: 'Goge',
+    chatQ1: 'Yadda Nutri-Track yake aiki?',
+    chatQ2: 'Shin kyauta ne ga iyaye mata?',
+    chatQ3: 'Yaya zan tuntuɓi Goldfield?',
   },
 }
 

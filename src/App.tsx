@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext'
 import { AppShell, RequireRole } from './layouts/AppShell'
 import { AuthEntryPage } from './pages/AuthEntryPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
+import { FaqChatWidget } from './components/FaqChatWidget'
 import {
   CaregiverChildren,
   CaregiverHome,
@@ -158,6 +159,7 @@ export default function App() {
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          <FaqChatWidget />
         </BrowserRouter>
       </AuthProvider>
     </MotionConfig>
