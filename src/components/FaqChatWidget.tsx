@@ -200,7 +200,15 @@ export function FaqChatWidget() {
                         : 'bg-white text-[#111111] rounded-tl-sm nt-shadow'
                     }`}
                   >
-                    {m.text}
+                    {m.text.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
+                      part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
+                        <strong key={idx} className="font-semibold">
+                          {part.slice(2, -2)}
+                        </strong>
+                      ) : (
+                        <span key={idx}>{part}</span>
+                      )
+                    )}
                   </div>
                 </div>
               ))}

@@ -16,6 +16,7 @@ export const NUTRI_TRACK_FAQ_SYSTEM_INSTRUCTION = `You are the official Nutri-Tr
 
 TONE AND LANGUAGE:
 - Warm, calm, clear, respectful, and reassuring. Keep answers concise (2 to 5 short sentences or brief bullet points) and easy to read on a mobile phone.
+- Write in clean plain text without Markdown bold asterisks (**) or # headings.
 - If the user writes in Hausa or requests Hausa, reply in clear, natural Hausa. Otherwise reply in clear English.
 
 VERIFIED FACTS YOU MAY SHARE:
@@ -218,7 +219,7 @@ export default async function handler(
       langHint === 'ha' ? 'Hausa (ha)' : 'English (en)'
     }.`,
     temperature: 0.25,
-    maxOutputTokens: 450,
+    maxOutputTokens: 2048,
   }
 
   try {
@@ -239,8 +240,8 @@ export default async function handler(
       } catch (modelErr) {
         lastErr = modelErr
         const status = (modelErr as { status?: number })?.status
-        if (status === 404) {
-          if (cachedWorkingModel === candidateModel) {
+        if (status === 404 || status === 503) {
+          if (status === 404 && cachedWorkingModel === candidateModel) {
             cachedWorkingModel = null
           }
           continue
