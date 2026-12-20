@@ -16,7 +16,7 @@ vi.mock('@google/genai', () => ({
   },
 }))
 
-import chatHandler, { NUTRI_TRACK_FAQ_SYSTEM_INSTRUCTION } from '../api/chat'
+import chatHandler, { DEFAULT_GEMINI_MODEL, NUTRI_TRACK_FAQ_SYSTEM_INSTRUCTION } from '../api/chat'
 
 describe('POST /api/chat (Server-side Gemini FAQ Endpoint)', () => {
   let server: Server
@@ -81,7 +81,7 @@ describe('POST /api/chat (Server-side Gemini FAQ Endpoint)', () => {
     expect(generateContentMock).not.toHaveBeenCalled()
   })
 
-  it('calls Gemini gemini-2.5-flash with grounded FAQ systemInstruction and returns reply', async () => {
+  it('calls Gemini gemini-3.8-flash with grounded FAQ systemInstruction and returns reply', async () => {
     process.env.GEMINI_API_KEY = 'test-server-only-key'
     generateContentMock.mockResolvedValueOnce({
       text: 'Nutri-Track is developed by Goldfield Integrated Farms in Kano, Nigeria.',
@@ -103,7 +103,7 @@ describe('POST /api/chat (Server-side Gemini FAQ Endpoint)', () => {
 
     expect(generateContentMock).toHaveBeenCalledTimes(1)
     const callArg = generateContentMock.mock.calls[0][0]
-    expect(callArg.model).toBe('gemini-2.5-flash')
+    expect(callArg.model).toBe(DEFAULT_GEMINI_MODEL)
     expect(callArg.config.systemInstruction).toContain('Goldfield Integrated Farms')
     expect(callArg.config.systemInstruction).toContain('NEVER invent or guess prices')
     expect(NUTRI_TRACK_FAQ_SYSTEM_INSTRUCTION).toContain('not a medical diagnosis')
@@ -141,6 +141,6 @@ describe('POST /api/chat (Server-side Gemini FAQ Endpoint)', () => {
     const data = await res.json()
     expect(data.reply).toBe('Fallback model answer.')
     expect(generateContentMock).toHaveBeenCalledTimes(2)
-    expect(generateContentMock.mock.calls[1][0].model).toBe('gemini-flash-latest')
+    expect(generateContentMock.mock.calls[1][0].model).toBe('gemini-3.6-flash')
   })
 })

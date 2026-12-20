@@ -75,7 +75,7 @@ ADMIN_EMAIL=owner@yourdomain.org SUPABASE_SERVICE_ROLE_KEY=your_key node scripts
 
 ## AI FAQ Chatbot (`/api/chat`)
 
-Nutri-Track includes a bilingual (English & Hausa) FAQ chatbot widget (`src/components/FaqChatWidget.tsx`) backed by a server-only Vercel function (`api/chat.ts`) using the official **`@google/genai`** SDK and **`gemini-2.5-flash`**.
+Nutri-Track includes a bilingual (English & Hausa) FAQ chatbot widget (`src/components/FaqChatWidget.tsx`) backed by a server-only Vercel function (`api/chat.ts`) using the official **`@google/genai`** SDK and **`gemini-3.8-flash`** (with automatic fallback across current Gemini Flash text models).
 
 ### Key Safety & Security Design
 - **Server-only API key:** `api/chat.ts` reads `process.env.GEMINI_API_KEY` exclusively on the server. Never prefix it with `VITE_` or `NEXT_PUBLIC_`, and never commit it to Git.

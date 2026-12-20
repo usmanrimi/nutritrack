@@ -8,6 +8,9 @@ const RATE_LIMIT_WINDOW_MS = 60_000
 const RATE_LIMIT_MAX_REQUESTS = 20
 
 const rateBuckets = new Map<string, { count: number; resetAt: number }>()
+let cachedWorkingModel: string | null = null
+
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash'
 
 export const NUTRI_TRACK_FAQ_SYSTEM_INSTRUCTION = `You are the official Nutri-Track FAQ Assistant for Nutri-Track ("Know Early. Nourish Better."), a child nutrition screening, education, and growth-tracking web application developed by Goldfield Integrated Farms in Kano, Nigeria.
 
@@ -192,10 +195,31 @@ export default async function handler(
     },
   ]
 
-  const preferredModel = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash'
+  const envModel = process.env.GEMINI_MODEL?.trim() || ''
+  const preferredModel = envModel || DEFAULT_GEMINI_MODEL
   const candidateModels = Array.from(
-    new Set([preferredModel, 'gemini-flash-latest', 'gemini-3-flash-preview'])
+    new Set(
+      [
+        envModel,
+        cachedWorkingModel ?? '',
+        preferredModel,
+        'gemini-3.8-flash',
+        'gemini-3.6-flash',
+        'gemini-3.5-flash',
+        'gemini-3.5-flash-lite',
+        'gemini-4-hydrogen',
+        'gemini-2.5-flash',
+      ].filter(Boolean)
+    )
   )
+
+  const generationConfig = {
+    systemInstruction: `${NUTRI_TRACK_FAQ_SYSTEM_INSTRUCTION}\n\nCurrent UI language preference: ${
+      langHint === 'ha' ? 'Hausa (ha)' : 'English (en)'
+    }.`,
+    temperature: 0.25,
+    maxOutputTokens: 450,
+  }
 
   try {
     const ai = new GoogleGenAI({ apiKey })
@@ -207,23 +231,57 @@ export default async function handler(
         response = await ai.models.generateContent({
           model: candidateModel,
           contents,
-          config: {
-            systemInstruction: `${NUTRI_TRACK_FAQ_SYSTEM_INSTRUCTION}\n\nCurrent UI language preference: ${
-              langHint === 'ha' ? 'Hausa (ha)' : 'English (en)'
-            }.`,
-            temperature: 0.25,
-            maxOutputTokens: 450,
-          },
+          config: generationConfig,
         })
+        cachedWorkingModel = candidateModel
         lastErr = null
         break
       } catch (modelErr) {
         lastErr = modelErr
         const status = (modelErr as { status?: number })?.status
         if (status === 404) {
+          if (cachedWorkingModel === candidateModel) {
+            cachedWorkingModel = null
+          }
           continue
         }
         throw modelErr
+      }
+    }
+
+    // Dynamic catalog discovery fallback if every pinned model ID returned 404
+    if (!response && (lastErr as { status?: number })?.status === 404 && typeof ai.models.list === 'function') {
+      const pager = await ai.models.list()
+      const discovered: string[] = []
+      for await (const m of pager) {
+        const name = m.name ?? ''
+        const lower = name.toLowerCase()
+        const actions = m.supportedActions ?? []
+        const supportsGenerate = actions.length === 0 || actions.includes('generateContent')
+        const isTextGemini =
+          lower.includes('gemini') &&
+          !lower.includes('tts') &&
+          !lower.includes('image') &&
+          !lower.includes('embed') &&
+          !lower.includes('transcribe') &&
+          !lower.includes('robotics')
+        if (name && supportsGenerate && isTextGemini && !candidateModels.includes(name.replace(/^models\//, ''))) {
+          discovered.push(name)
+        }
+      }
+      discovered.sort((a, b) => {
+        const aFlash = a.toLowerCase().includes('flash') ? 0 : 1
+        const bFlash = b.toLowerCase().includes('flash') ? 0 : 1
+        return aFlash - bFlash
+      })
+      if (discovered[0]) {
+        response = await ai.models.generateContent({
+          model: discovered[0],
+          contents,
+          config: generationConfig,
+        })
+        cachedWorkingModel = discovered[0]
+        lastErr = null
       }
     }
 
