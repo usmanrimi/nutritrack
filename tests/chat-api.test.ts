@@ -123,4 +123,24 @@ describe('POST /api/chat (Server-side Gemini FAQ Endpoint)', () => {
     const raw = await res.text()
     expect(raw).not.toContain('super-secret-key-do-not-leak')
   })
+
+  it('automatically falls back to a current Flash model when primary model returns 404', async () => {
+    process.env.GEMINI_API_KEY = '"test-quoted-key"'
+    const notFoundErr = Object.assign(new Error('Model not found'), { status: 404 })
+    generateContentMock
+      .mockRejectedValueOnce(notFoundErr)
+      .mockResolvedValueOnce({ text: 'Fallback model answer.' })
+
+    const res = await fetch(baseUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'How does growth tracking work?' }),
+    })
+
+    expect(res.status).toBe(200)
+    const data = await res.json()
+    expect(data.reply).toBe('Fallback model answer.')
+    expect(generateContentMock).toHaveBeenCalledTimes(2)
+    expect(generateContentMock.mock.calls[1][0].model).toBe('gemini-flash-latest')
+  })
 })

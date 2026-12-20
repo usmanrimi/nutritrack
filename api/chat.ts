@@ -97,6 +97,15 @@ async function parseJsonBody(req: IncomingMessage & { body?: unknown }): Promise
   })
 }
 
+function normalizeApiKey(raw: string | undefined): string {
+  let cleaned = raw?.trim() ?? ''
+  if (cleaned.startsWith('GEMINI_API_KEY=')) {
+    cleaned = cleaned.slice('GEMINI_API_KEY='.length).trim()
+  }
+  cleaned = cleaned.replace(/^["']+|["']+$/g, '').trim()
+  return cleaned
+}
+
 export default async function handler(
   req: IncomingMessage & { body?: unknown },
   res: ServerResponse
@@ -118,7 +127,7 @@ export default async function handler(
     return
   }
 
-  const apiKey = process.env.GEMINI_API_KEY?.trim()
+  const apiKey = normalizeApiKey(process.env.GEMINI_API_KEY)
   if (!apiKey) {
     sendJson(res, 503, {
       error: 'The FAQ assistant is not configured on the server yet (missing GEMINI_API_KEY).',
@@ -183,21 +192,44 @@ export default async function handler(
     },
   ]
 
-  const model = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash'
+  const preferredModel = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash'
+  const candidateModels = Array.from(
+    new Set([preferredModel, 'gemini-flash-latest', 'gemini-3-flash-preview'])
+  )
 
   try {
     const ai = new GoogleGenAI({ apiKey })
-    const response = await ai.models.generateContent({
-      model,
-      contents,
-      config: {
-        systemInstruction: `${NUTRI_TRACK_FAQ_SYSTEM_INSTRUCTION}\n\nCurrent UI language preference: ${
-          langHint === 'ha' ? 'Hausa (ha)' : 'English (en)'
-        }.`,
-        temperature: 0.25,
-        maxOutputTokens: 450,
-      },
-    })
+    let response: Awaited<ReturnType<typeof ai.models.generateContent>> | null = null
+    let lastErr: unknown = null
+
+    for (const candidateModel of candidateModels) {
+      try {
+        response = await ai.models.generateContent({
+          model: candidateModel,
+          contents,
+          config: {
+            systemInstruction: `${NUTRI_TRACK_FAQ_SYSTEM_INSTRUCTION}\n\nCurrent UI language preference: ${
+              langHint === 'ha' ? 'Hausa (ha)' : 'English (en)'
+            }.`,
+            temperature: 0.25,
+            maxOutputTokens: 450,
+          },
+        })
+        lastErr = null
+        break
+      } catch (modelErr) {
+        lastErr = modelErr
+        const status = (modelErr as { status?: number })?.status
+        if (status === 404) {
+          continue
+        }
+        throw modelErr
+      }
+    }
+
+    if (lastErr || !response) {
+      throw lastErr ?? new Error('EmptyModelResponse')
+    }
 
     const reply = response.text?.trim()
     if (!reply) {
@@ -209,9 +241,19 @@ export default async function handler(
 
     sendJson(res, 200, { reply })
   } catch (err) {
-    // Log only a generic status code/name on the server — never log keys or sensitive user content
+    // Log only generic error class and numeric HTTP status on the server — never log keys or user content
     const errName = err instanceof Error ? err.name : 'UnknownError'
-    console.error(`[api/chat] Gemini provider error (${errName})`)
+    const errStatus =
+      typeof (err as { status?: unknown })?.status === 'number'
+        ? (err as { status: number }).status
+        : 'n/a'
+    console.error(`[api/chat] Gemini provider error (${errName}, status=${errStatus})`)
+    if (errStatus === 429) {
+      sendJson(res, 429, {
+        error: 'The FAQ assistant is temporarily busy due to API rate limits. Please wait a minute and try again.',
+      })
+      return
+    }
     sendJson(res, 502, {
       error: 'The FAQ assistant is temporarily unavailable. Please try again shortly.',
     })
